@@ -1,0 +1,34 @@
+OP MÓVIL · escaneo desde el celular (aplicación web instalable, sin APK)
+==========================================================================
+
+QUÉ ES
+Una aplicación web con 3 áreas (Túneles, Perchado, Embarques). Al elegir el área solo aparece lo que corresponde llenar. Escanea con la cámara del celular o con una pistola Bluetooth/USB, y escribe en el mismo libro mayor que los libros de Google Sheets.
+
+POR QUÉ NO VA DENTRO DE APPS SCRIPT
+Las aplicaciones web de Apps Script bloquean la cámara del celular (restricción de su entorno aislado). Por eso la pantalla se publica en un hosting estático (HTTPS) y Apps Script queda solo como API.
+
+INSTALACIÓN (una vez, ~20 minutos)
+1) API: en script.google.com cree un proyecto NUEVO (no dentro de un libro), pegue Code_API_V6.gs.
+   - Configuración del proyecto: zona horaria (GMT-05:00) Bogotá, Lima, Quito.
+   - Propiedades del script: ID_MAYOR, ID_MAESTROS (los códigos largos de las URL de OP_LIBRO_MAYOR y OP_MAESTROS) y TOKEN (una clave larga inventada por usted).
+   - Implementar > Nueva implementación > Aplicación web > Ejecutar como: Yo · Quién tiene acceso: Cualquier persona. Copie la URL que termina en /exec.
+2) Pantalla: suba esta carpeta a un hosting con HTTPS. Lo más simple: https://app.netlify.com/drop (arrastrar la carpeta). Alternativas: Firebase Hosting, GitHub Pages, Cloudflare Pages.
+3) Celular: abra la dirección del hosting, escriba la URL /exec y el TOKEN, y use "Añadir a pantalla de inicio" para instalarla como app.
+   Atajo para repartir: https://SU-HOSTING/#c=BASE64 donde BASE64 es {"url":"...","token":"..."} codificado en base64; el celular queda configurado al abrir el enlace.
+
+IMPRESIÓN
+La etiqueta (A5, formato GS1 con SSCC) se imprime con el botón Imprimir, que abre el diálogo de impresión del celular:
+ - Impresoras de red con AirPrint, Mopria o IPP: aparecen solas por Wi-Fi o por su dirección IP.
+ - Impresoras portátiles Bluetooth o ZPL puro: use la app o servicio de impresión del fabricante (por ejemplo Zebra Print Service, Brother, TSC) o RawBT en Android.
+Para fijar la impresora exacta necesito marca y modelo.
+
+SEGURIDAD
+Quien tenga la URL /exec y el TOKEN puede escribir en el libro mayor. No comparta el TOKEN por chats abiertos; para cambiarlo, edite la propiedad TOKEN y vuelva a configurar los celulares.
+
+CONSULTAS PARA UN AGENTE DE IA (solo lectura)
+GET https://SU-URL/exec?token=TOKEN&accion=resumen
+acciones: resumen · alertas · palet&q=ÚLTIMOS-DÍGITOS · ubicacion&q=CÁMARA A1 · contenedor&q=MSKU1234567 · lote&q=LE 000 3339
+
+COMPONENTES DE TERCEROS INCLUIDOS (en vendor/)
+ - html5-qrcode 2.3.8 (Apache-2.0): lectura de códigos con la cámara.
+ - bwip-js 4.5.1 (MIT): dibuja el GS1-128 de la etiqueta, sin servicios externos.
