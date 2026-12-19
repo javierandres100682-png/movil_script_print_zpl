@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>OP Móvil · L’ ORO DEL PACIFICO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--raised:#eceff4;--line:rgba(17,24,39,.1);--t1:#111827;--t2:#4b5565;--t3:#6b7487;--acc:#1d4ed8;--on:#fff;--bad:#dc2626;--ok:#16a34a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d14;--card:#11141c;--raised:#1a1e28;--line:rgba(238,240,245,.1);--t1:#eef0f5;--t2:#a3a9b8;--t3:#7a8296;--acc:#6b93ff;--on:#0b0d14;--bad:#e5484d;--ok:#4cc38a;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--t1);font:400 16px/24px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+header h1{font-size:20px;line-height:28px;font-weight:600;flex:1}
+.back{border:0;background:var(--raised);color:var(--t1);border-radius:12px;height:44px;padding:0 14px;font:inherit;font-weight:500}
+.eyebrow{color:var(--t3);font-size:13px;line-height:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.tiles{display:grid;gap:12px}
+.tile{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;font:inherit;color:inherit}
+.tile b{display:block;font-size:20px;line-height:28px;font-weight:600}.tile span{color:var(--t2);font-size:14px}
+label{display:block;color:var(--t3);font-size:13px;margin:12px 0 4px}
+select,input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--raised);color:var(--t1);font:inherit;padding:0 12px}
+input.scan{background:var(--card);border:2px solid var(--acc)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button.p{height:52px;border-radius:14px;border:0;background:var(--acc);color:var(--on);font:inherit;font-weight:600;width:100%;margin-top:12px}
+button.s,label.s{display:grid;place-items:center;cursor:pointer;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--t1);font:inherit;font-weight:500;width:100%;margin-top:8px}
+button:disabled{opacity:.4}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stat b{display:block;font-size:24px;line-height:32px;font-weight:600}.stat span{color:var(--t3);font-size:12px}
+.pill{display:inline-block;border-radius:8px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--raised)}.pill.m{background:var(--acc);color:var(--on)}
+.item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:20px}.item small{color:var(--t3);display:block}
+.msg{border-radius:12px;padding:12px 14px;margin:12px 0 0;font-size:14px;line-height:20px;background:var(--raised)}.msg.bad{background:color-mix(in srgb,var(--bad) 16%,var(--card));color:var(--t1)}.msg.ok{background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+#vid{width:100%;border-radius:12px;margin-top:8px;background:#000;max-height:46vh;object-fit:cover}.tips{color:var(--t3);font-size:13px;line-height:18px;margin-top:8px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:24px;z-index:9}.modal .box{background:var(--card);border-radius:16px;padding:20px;max-width:420px;width:100%}
+.label{background:#fff;color:#000;border:1px solid #bbb;padding:14px;text-align:center;font-family:Arial,Helvetica,sans-serif}
+.label .t{font-size:20px;font-weight:700;padding:10px 6px}.label .t.mix{background:#2f5faa;color:#fff}.label .sub{font-size:16px;font-weight:700;margin:10px 0}
+.label canvas{max-width:100%;height:auto}.label .ln{font-size:13px;font-weight:700;white-space:pre-line;margin:6px 0;padding-bottom:6px;border-bottom:1px solid #ddd}.label .tot{font-size:16px;font-weight:700;margin-top:8px}.label .ft{font-size:10px;margin-top:10px}
+@media print{@page{size:A5 portrait;margin:6mm}body{background:#fff;padding:0;max-width:none}body>*:not(#print){display:none!important}#print{display:block!important}.noprint{display:none!important}.label{border:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="print" style="display:none"></div>
+<script src="vendor/zxing-reader.js"></script>
+<script src="vendor/bwip-js-min.js"></script>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)},app=$('#app');
+var cfg=JSON.parse(localStorage.getItem('op_cfg')||'null'),mem=JSON.parse(localStorage.getItem('op_mem')||'{}'),L={},S={},lastRaw='',lastAt=0;
+if(location.hash.indexOf('#c=')===0){try{cfg=JSON.parse(atob(location.hash.slice(3)));localStorage.setItem('op_cfg',JSON.stringify(cfg));history.replaceState(null,'',location.pathname)}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function save(){localStorage.setItem('op_mem',JSON.stringify(mem))}
+var NOCONECTA='No se pudo conectar con la API. Revise: 1) que la dirección termine en /exec; 2) que en la implementación de Apps Script «Quién tiene acceso» sea «Cualquier persona»; 3) que haya autorizado el script al menos una vez; 4) abra la dirección con ?accion=ping al final en el navegador del celular: debe mostrar {"ok":true…}.';
+function normUrl(u){u=String(u||'').trim().replace(/\s+/g,'');var m=u.match(/^https:\/\/script\.google\.com\/macros\/s\/[^\/?#]+\/(exec|dev)/);return m?m[0]:u}
+function pedir(url,init){return fetch(url,init).then(function(r){return r.text()},function(){throw new Error(NOCONECTA)}).then(function(t){var j;try{j=JSON.parse(t)}catch(e){throw new Error('La API respondió una página de Google en vez de datos. Casi siempre es porque la implementación no está como «Cualquier persona» o falta autorizar el script.')}return j})}
+function api(body){return pedir(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:cfg.token},body))}).then(function(j){if(!j.ok)throw new Error(j.error||'Error');return j})}
+function ping(url){return pedir(url+(url.indexOf('?')<0?'?':'&')+'accion=ping',{method:'GET'}).then(function(j){if(!j.ok)throw new Error('La API no respondió bien');return j})}
+function opts(a,sel,ph){return(ph?'<option value="">'+esc(ph)+'</option>':'')+a.map(function(x){return'<option'+(String(x)===String(sel)?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
+function beep(){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+function msg(t,k){var m=$('#msg');if(m){m.className='msg '+(k||'');m.textContent=t}}
+function head(t,back){return'<header>'+(back?'<button class="back" id="bk">Atrás</button>':'')+'<h1>'+esc(t)+'</h1></header>'}
+// ---------- pantallas
+function setup(){stop();app.innerHTML=head('Conectar OP Móvil')+'<div class="card"><label>Dirección de la API (termina en /exec)</label><input id="u" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(cfg&&cfg.url)+'" autocapitalize="off" autocorrect="off"><label>Clave de acceso (TOKEN)</label><input id="t" type="password" value="'+esc(cfg&&cfg.token)+'"><button class="s" id="pb">Probar conexión</button><div id="pm" class="msg" style="display:none"></div><button class="p" id="go">Guardar y entrar</button></div><p class="eyebrow">Se pide una sola vez en este celular. OP Móvil v3</p>';
+function pm(t,k){var m=$('#pm');m.style.display='block';m.className='msg '+(k||'');m.textContent=t}
+$('#pb').onclick=function(){var u=normUrl($('#u').value);$('#u').value=u;if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(u)){pm('La dirección debe ser la de la implementación como aplicación web y terminar en /exec (no /dev ni la del editor).','bad');return}
+pm('Probando…');ping(u).then(function(j){pm('Conexión correcta. API versión '+j.version+' · hora de la API '+j.hora+' ('+j.zona+')','ok')}).catch(function(e){pm(e.message,'bad')})};
+$('#go').onclick=function(){cfg={url:normUrl($('#u').value),token:$('#t').value.trim()};localStorage.setItem('op_cfg',JSON.stringify(cfg));home()}}
+function home(){stop();if(!cfg||!cfg.url)return setup();
+app.innerHTML='<div class="eyebrow">L’ ORO DEL PACIFICO</div>'+head('¿Dónde va a trabajar?')+'<div class="tiles"><button class="tile" data-a="TÚNELES"><b>Túneles</b><span>Recibir master y armar el palet</span></button><button class="tile" data-a="PERCHADO"><b>Perchado</b><span>Guardar el palet en la cámara</span></button><button class="tile" data-a="EMBARQUES"><b>Embarques</b><span>Pre-embarque y despacho</span></button></div><div id="cs" class="eyebrow" style="margin-top:16px">Comprobando conexión…</div><button class="s" id="cf">Cambiar conexión</button>';
+document.querySelectorAll('.tile').forEach(function(b){b.onclick=function(){area(b.dataset.a)}});$('#cf').onclick=setup;ping(cfg.url).then(function(j){$('#cs').textContent='API conectada · versión '+j.version+' · '+j.hora}).catch(function(e){var c=$('#cs');if(c){c.style.color='var(--bad)';c.textContent=e.message}})}
+function area(a){S={area:a,scans:[],ids:[],tipo:'CONSOLIDADO'};app.innerHTML=head(a,true)+'<div class="card">Cargando…</div>';$('#bk').onclick=home;
+api({accion:'listas',area:a}).then(function(l){L=l;({TÚNELES:tun,PERCHADO:per,EMBARQUES:emb})[a]()}).catch(function(e){app.innerHTML=head(a,true)+'<div class="msg bad">'+esc(e.message)+'</div>';$('#bk').onclick=home})}
+function userSel(){return'<label>Usuario</label><select id="us">'+opts(L.usuarios,mem['u_'+S.area],'Elija su nombre')+'</select>'}
+function scanBox(ph){return'<label>'+esc(ph)+'</label><input class="scan" id="wd" inputmode="none" autocomplete="off" placeholder="Pistolee o escanee con la cámara"><div class="row"><button class="s" id="cm">Cámara</button><label class="s">Foto<input type="file" id="ph" accept="image/*" capture="environment" hidden></label><button class="s" id="un">Deshacer</button></div><video id="vid" playsinline muted style="display:none"></video><canvas id="cv" hidden></canvas><div id="tools"></div><div class="tips" id="tips" style="display:none">Acerque la etiqueta a 15–25 cm, con buena luz y sin reflejos. Use la linterna si hace falta. Si no enfoca, use el botón Foto.</div>'}
+var Z=null,tmr=null,strm=null,torchOn=false;
+function zx(){if(Z)return Promise.resolve(Z);var m=window.ZXingWASM||{};Z=m.Reader||m;return Promise.resolve(Z.prepareZXingModule({overrides:{locateFile:function(p,pre){return/\.wasm$/.test(p)?'vendor/'+p:pre+p}}})).then(function(){return Z})}
+function decode(src){return zx().then(function(z){return z.readBarcodes(src,{formats:['Code128','EAN13','QRCode'],tryHarder:true,tryRotate:true,maxNumberOfSymbols:3})}).then(function(r){return r.map(function(x){return x.text})})}
+function pick(a){var ar=S.area,re=ar==='TÚNELES'?/^\(?01\)?\d{14}/:/^\(?00\)?\d{18}/;return a.filter(function(t){return re.test(t)})[0]||a[0]}
+function aviso(t,k){var m=$('#msg');if(m){m.style.display='block';msg(t,k)}}
+function stopCam(){if(tmr){clearInterval(tmr);tmr=null}if(strm){strm.getTracks().forEach(function(t){t.stop()});strm=null}torchOn=false;var v=$('#vid');if(v){v.style.display='none';v.srcObject=null}var tl=$('#tools');if(tl)tl.innerHTML='';var tp=$('#tips');if(tp)tp.style.display='none';var b=$('#cm');if(b)b.textContent='Cámara'}
+function stop(){stopCam()}
+function wire(onCode){var w=$('#wd');w.focus();w.onkeydown=function(e){if(e.key==='Enter'&&w.value){var v=w.value;w.value='';onCode(v)}};
+function entrada(t){var n=Date.now();if(t===lastRaw&&n-lastAt<1600)return;lastRaw=t;lastAt=n;onCode(t)}
+$('#ph').onchange=function(){var inp=this,f=inp.files[0];if(!f)return;aviso('Leyendo la foto…');decode(f).then(function(t){inp.value='';if(!t.length)aviso('No se encontró un código en la foto. Acerque la cámara a la etiqueta (15–25 cm), con buena luz y sin reflejos, y repita.','bad');else onCode(pick(t))}).catch(function(e){inp.value='';aviso('No se pudo leer la foto: '+e,'bad')})};
+$('#cm').onclick=function(){if(strm){stopCam();return}var v=$('#vid');
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){aviso('Este navegador no permite la cámara en vivo. Use el botón Foto.','bad');return}
+navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(st){strm=st;v.srcObject=st;v.style.display='block';v.play();$('#cm').textContent='Cerrar cámara';$('#tips').style.display='block';
+var tr=st.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};try{if(cap.focusMode&&cap.focusMode.indexOf('continuous')>=0)tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+if(cap.torch){$('#tools').innerHTML='<button class="s" id="tz">Linterna</button>';$('#tz').onclick=function(){torchOn=!torchOn;tr.applyConstraints({advanced:[{torch:torchOn}]}).catch(function(){})}}
+var det=('BarcodeDetector'in window)?new BarcodeDetector({formats:['code_128']}):null,busy=false;
+tmr=setInterval(function(){if(busy||v.readyState<2||!v.videoWidth)return;busy=true;
+var viaZx=function(){var c=$('#cv'),w=Math.min(v.videoWidth,1600),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);return decode(x.getImageData(0,0,w,h))};
+(det?det.detect(v).then(function(r){return r.map(function(q){return q.rawValue})}).then(function(t){return t.length?t:viaZx()}):viaZx()).then(function(t){busy=false;if(t.length){beep();entrada(pick(t))}}).catch(function(){busy=false})},350)}).catch(function(e){aviso('No se pudo abrir la cámara ('+(e&&e.name||e)+'). Revise el permiso de cámara del navegador o use el botón Foto.','bad')})}}
+// ---------- Túneles
+function parse(raw){var c=String(raw).replace(/\]C1/g,'').replace(/[()]/g,'').replace(/\u001d/g,'').trim();
+if(!(c.substr(0,2)==='01'&&c.substr(16,2)==='15'&&c.substr(24,2)==='10'&&/^\d{14}$/.test(c.substr(2,14))&&/^\d{6}$/.test(c.substr(18,6))))return{e:'Lectura ilegible'};
+var y=2000+ +c.substr(18,2),m=+c.substr(20,2),d=+c.substr(22,2)||new Date(y,m,0).getDate(),lote=c.substr(26,20).trim();if(!lote)return{e:'Lote vacío'};if(new Date(y,m-1,d)<new Date())return{e:'Master vencido'};
+return{gtin:c.substr(2,14),lote:lote,venc:y+'-'+('0'+m).slice(-2)+'-'+('0'+d).slice(-2),raw:c}}
+function groups(){var g={},k;S.scans.forEach(function(s){k=s.gtin+'|'+s.lote;g[k]=g[k]||{s:s,n:0};g[k].n++});return Object.keys(g).map(function(x){return g[x]})}
+function tun(){S.puesto=mem.puesto||1;app.innerHTML=head('Túneles',true)+'<div class="card">'+userSel()+'<div class="row"><div><label>Origen</label><select id="or">'+opts(L.origenes,mem.origen,'Elija')+'</select></div><div><label>Puesto</label><select id="ps">'+opts(L.puestos,S.puesto)+'</select></div></div>'+scanBox('Master (código GS1-128)')+'<div id="msg" class="msg" style="display:none"></div></div><div class="card" id="sum"></div><button class="p" id="ok" disabled>Cerrar palet</button>';
+$('#bk').onclick=home;$('#us').onchange=function(){mem.u_TÚNELES=this.value;save();draw()};$('#or').onchange=function(){mem.origen=this.value;save();draw()};$('#ps').onchange=function(){mem.puesto=this.value;S.puesto=this.value;save()};
+wire(addMaster);$('#un').onclick=function(){S.scans.pop();draw()};$('#ok').onclick=closePal;draw()}
+function addMaster(raw){var r=parse(raw);var m=$('#msg');m.style.display='block';if(r.e){msg(r.e,'bad');return}
+var g=L.gtin[r.gtin];if(!g){msg('GTIN no registrado: '+r.gtin,'bad');return}if(S.scans.length>=L.params.max){msg('Máximo de '+L.params.max+' master','bad');return}
+var prev=S.scans.slice();S.scans.push(Object.assign(r,{desc:g.desc,talla:g.talla,marca:g.marca,kg:g.kg}));
+if(S.tipo==='CONSOLIDADO'&&groups().length>1){beep();confirmBox('El palet pasa a MIXTO','Este master es de otro lote o producto. ¿Confirma el cambio de tipo a MIXTO?',function(){S.tipo='MIXTO';draw()},function(){S.scans=prev;draw()});return}
+beep();msg(g.talla+' · '+r.lote,'ok');draw()}
+function confirmBox(t,b,yes,no){var d=document.createElement('div');d.className='modal';d.innerHTML='<div class="box"><b>'+esc(t)+'</b><p style="margin:8px 0 4px;color:var(--t2)">'+esc(b)+'</p><button class="p" id="y">Sí, confirmar</button><button class="s" id="n">No, descartar</button></div>';document.body.appendChild(d);$('#y').onclick=function(){d.remove();yes()};$('#n').onclick=function(){d.remove();no()}}
+function draw(){var g=groups();if(S.tipo==='MIXTO'&&g.length<=1)S.tipo='CONSOLIDADO';var n=S.scans.length,kg=S.scans.reduce(function(a,s){return a+s.kg},0);
+$('#sum').innerHTML='<div class="stat"><div><b>'+n+'</b><span>master</span></div><div><b>'+Math.round(kg)+'</b><span>kg netos</span></div><div><b><span class="pill'+(S.tipo==='MIXTO'?' m':'')+'">'+S.tipo+'</span></b><span>tipo</span></div></div>'+g.map(function(x){return'<div class="item"><div>'+esc(x.s.desc)+'<small>'+esc(x.s.talla)+' · lote '+esc(x.s.lote)+' · vence '+esc(x.s.venc)+'</small></div><b>'+x.n+'</b></div>'}).join('');
+$('#ok').disabled=!(n&&$('#us').value&&$('#or').value)}
+function closePal(){var b=$('#ok');b.disabled=true;b.textContent='Guardando…';api({accion:'cerrar',usuario:$('#us').value,puesto:S.puesto,origen:$('#or').value,scans:S.scans.map(function(s){return s.raw})}).then(function(j){stop();label(j.etiqueta,true)}).catch(function(e){b.textContent='Cerrar palet';draw();msg(e.message,'bad')})}
+// ---------- etiqueta A5 (formato GS1: SSCC en GS1-128)
+function labelHTML(e){return'<div class="label"><div class="t'+(e.variante==='CONSOLIDADO'?'':' mix')+'">'+(e.variante==='CONSOLIDADO'?'ETIQUETA DE PALLET':'ETIQUETA DE PALLET | PALLET MIXTO / MIXED PALLET')+'</div><div class="sub">'+esc(e.titulo)+'</div><canvas class="bc"></canvas><div style="font-size:12px;font-weight:700;margin:4px 0 10px">'+esc(e.barra)+'</div>'+(e.enc?'<div style="background:#ddd;font-size:13px;padding:4px">'+esc(e.enc)+'</div>':'')+e.lineas.map(function(l){return'<div class="ln">'+esc(l)+'</div>'}).join('')+'<div class="tot">'+(e.variante==='CONSOLIDADO'?'CANTIDAD: ':'TOTAL: ')+e.master+' CAJAS</div><div class="tot">PESO NETO: '+e.kgNeto+' kg</div><div class="tot">PESO BRUTO: '+e.kgBruto+' kg</div><div class="ft">GS1-128 | ESTÁNDAR GS1 | PALLET A5 | '+(e.variante==='CONSOLIDADO'?'CONSOLIDADO':'MIXTO')+' | '+esc(e.fecha)+'</div></div>'}
+function draw128(root,e){var c=root.querySelector('canvas.bc');try{bwipjs.toCanvas(c,{bcid:'gs1-128',text:e.barra,scale:3,height:18,includetext:false,paddingwidth:10})}catch(x){c.replaceWith(document.createTextNode('No se pudo dibujar el código: '+x))}}
+function label(e,nuevo){stop();app.innerHTML=head('Etiqueta del palet')+'<div class="msg ok noprint">Palet cerrado en PRE-CÁMARA</div><div id="lb" style="margin-top:12px">'+labelHTML(e)+'</div><button class="p noprint" id="pr">Imprimir</button><button class="s noprint" id="nw">'+(nuevo?'Nuevo palet':'Volver')+'</button>';
+draw128($('#lb'),e);$('#pr').onclick=function(){$('#print').innerHTML=labelHTML(e);draw128($('#print'),e);setTimeout(function(){window.print()},60)};$('#nw').onclick=function(){area('TÚNELES')}}
+// ---------- Perchado
+function per(){S.pal=null;app.innerHTML=head('Perchado',true)+'<div class="card">'+userSel()+scanBox('Palet (código de barras de la etiqueta)')+'<div id="msg" class="msg" style="display:none"></div></div><div class="card" id="pd"></div><button class="p" id="ok" disabled>Confirmar perchado</button>';
+$('#bk').onclick=home;$('#us').onchange=function(){mem.u_PERCHADO=this.value;save();pd()};wire(function(raw){var id=sscc(raw);var p=L.pendientes.filter(function(x){return x.id===id})[0];var m=$('#msg');m.style.display='block';if(!p){msg('Ese palet no está en PRE-CÁMARA ('+id+')','bad');return}beep();S.pal=p;msg('Palet '+id,'ok');pd()});$('#un').onclick=function(){S.pal=null;pd()};$('#ok').onclick=function(){var b=$('#ok');b.disabled=true;api({accion:'percha',usuario:$('#us').value,sscc:S.pal.id,ubicacion:$('#ub').value}).then(function(j){app.innerHTML=head('Perchado',true)+'<div class="msg ok">Palet '+esc(S.pal.id)+' perchado en '+esc(j.ubicacion)+'. Quedó registrado en el libro mayor.</div><button class="p" id="nx">Siguiente palet</button>';$('#bk').onclick=home;$('#nx').onclick=function(){area('PERCHADO')}}).catch(function(e){b.disabled=false;msg(e.message,'bad')})};pd()}
+function sscc(raw){var c=String(raw).replace(/\]C1/g,'').replace(/[()]/g,'').replace(/\u001d/g,'').trim();return(c.substr(0,2)==='00'&&c.length>=20)?c.substr(2,18):c}
+function pd(){var p=S.pal,b=$('#pd');if(!p){b.innerHTML='<span class="eyebrow">Pistolee un palet para ver su detalle</span>';$('#ok').disabled=true;return}
+b.innerHTML='<b>'+esc(p.id)+'</b> <span class="pill'+(p.tipo==='MIXTO'?' m':'')+'">'+esc(p.tipo)+'</span><div class="item"><div>'+esc(p.resumen)+'<small>Lotes: '+esc(p.lotes)+'</small></div><b>'+esc(p.master)+'</b></div><label>Ubicación destino (la primera es la sugerida)</label><select id="ub">'+opts(L.libres)+'</select>';$('#ok').disabled=!$('#us').value}
+// ---------- Embarques
+function emb(){S.ids=[];S.puesto=mem.puestoE||1;app.innerHTML=head('Embarques',true)+'<div class="card">'+userSel()+'<div class="row"><div><label>Operación</label><select id="op">'+opts(['PRE-EMBARQUE','DESPACHO'],mem.op,'Elija')+'</select></div><div><label>Puesto</label><select id="ps">'+opts(L.puestos,S.puesto)+'</select></div></div><div id="dd"><label>Cliente</label><select id="cl">'+opts(L.clientes,'','Elija')+'</select><label>N° de contenedor (11 caracteres)</label><input id="ct" maxlength="11" autocapitalize="characters"><div class="row"><div><label>N° de factura</label><input id="fa"></div><div><label>PI / OP</label><input id="pi"></div></div></div>'+scanBox('Palet (código de barras de la etiqueta)')+'<div id="msg" class="msg" style="display:none"></div></div><div class="card" id="lst"></div><button class="p" id="ok" disabled>Confirmar embarque</button>';
+$('#bk').onclick=home;$('#us').onchange=function(){mem.u_EMBARQUES=this.value;save();el()};$('#ps').onchange=function(){mem.puestoE=this.value;save()};$('#op').onchange=function(){mem.op=this.value;save();el()};['#cl','#ct','#fa','#pi'].forEach(function(s){$(s).oninput=el;$(s).onchange=el});
+wire(function(raw){var id=sscc(raw),p=L.disponibles.filter(function(x){return x.id===id})[0],op=$('#op').value,m=$('#msg');m.style.display='block';
+if(!op){msg('Elija la operación primero','bad');return}if(!p){msg('Palet no disponible: '+id,'bad');return}if(S.ids.indexOf(id)>=0){msg('Palet repetido','bad');return}
+var need=op==='PRE-EMBARQUE'?'PERCHADO':'EN PRE-EMBARQUE';if(p.estado!==need){msg('El palet está '+p.estado+'; debe estar '+need,'bad');return}beep();S.ids.push(id);msg('Palet agregado','ok');el()});$('#un').onclick=function(){S.ids.pop();el()};
+$('#ok').onclick=function(){var b=$('#ok');b.disabled=true;api({accion:'embarca',usuario:$('#us').value,puesto:S.puesto,operacion:$('#op').value,cliente:$('#cl').value,contenedor:$('#ct').value.toUpperCase(),factura:$('#fa').value,pi:$('#pi').value,palets:S.ids}).then(function(j){app.innerHTML=head('Embarques',true)+'<div class="msg ok">'+esc(j.operacion)+' registrado: '+j.palets+' palets.</div><button class="p" id="nx">Otro embarque</button>';$('#bk').onclick=home;$('#nx').onclick=function(){area('EMBARQUES')}}).catch(function(e){b.disabled=false;msg(e.message,'bad')})};el()}
+function el(){var op=$('#op').value;$('#dd').style.display=op==='DESPACHO'?'block':'none';var pals=S.ids.map(function(id){return L.disponibles.filter(function(x){return x.id===id})[0]});
+$('#lst').innerHTML='<div class="stat"><div><b>'+S.ids.length+'</b><span>palets</span></div><div><b>'+pals.reduce(function(a,p){return a+Number(p.master)},0)+'</b><span>master</span></div><div><b>'+Math.round(pals.reduce(function(a,p){return a+Number(p.kg)},0))+'</b><span>kg netos</span></div></div>'+pals.map(function(p){return'<div class="item"><div>'+esc(p.id)+'<small>'+esc(p.resumen)+' · '+esc(p.ub)+'</small></div><b>'+esc(p.master)+'</b></div>'}).join('');
+var fac=op!=='DESPACHO'||($('#cl').value&&$('#ct').value.length===11&&$('#fa').value&&$('#pi').value);$('#ok').disabled=!($('#us').value&&op&&S.ids.length&&fac)}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+home();
+})();
+</script>
+</body>
+</html>
