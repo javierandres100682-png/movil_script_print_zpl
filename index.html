@@ -25,13 +25,13 @@ select,input{width:100%;height:48px;border-radius:12px;border:1px solid var(--li
 input.scan{background:var(--card);border:2px solid var(--acc)}
 .row{display:flex;gap:8px}.row>*{flex:1}
 button.p{height:52px;border-radius:14px;border:0;background:var(--acc);color:var(--on);font:inherit;font-weight:600;width:100%;margin-top:12px}
-button.s{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--t1);font:inherit;font-weight:500;width:100%;margin-top:8px}
+button.s,label.s{display:grid;place-items:center;cursor:pointer;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--t1);font:inherit;font-weight:500;width:100%;margin-top:8px}
 button:disabled{opacity:.4}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stat b{display:block;font-size:24px;line-height:32px;font-weight:600}.stat span{color:var(--t3);font-size:12px}
 .pill{display:inline-block;border-radius:8px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--raised)}.pill.m{background:var(--acc);color:var(--on)}
 .item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:20px}.item small{color:var(--t3);display:block}
 .msg{border-radius:12px;padding:12px 14px;margin:12px 0 0;font-size:14px;line-height:20px;background:var(--raised)}.msg.bad{background:color-mix(in srgb,var(--bad) 16%,var(--card));color:var(--t1)}.msg.ok{background:color-mix(in srgb,var(--ok) 16%,var(--card))}
-#cam{width:100%;border-radius:12px;overflow:hidden;margin-top:8px}
+#vid{width:100%;border-radius:12px;margin-top:8px;background:#000;max-height:46vh;object-fit:cover}.tips{color:var(--t3);font-size:13px;line-height:18px;margin-top:8px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:24px;z-index:9}.modal .box{background:var(--card);border-radius:16px;padding:20px;max-width:420px;width:100%}
 .label{background:#fff;color:#000;border:1px solid #bbb;padding:14px;text-align:center;font-family:Arial,Helvetica,sans-serif}
 .label .t{font-size:20px;font-weight:700;padding:10px 6px}.label .t.mix{background:#2f5faa;color:#fff}.label .sub{font-size:16px;font-weight:700;margin:10px 0}
@@ -42,34 +42,56 @@ button:disabled{opacity:.4}
 <body>
 <div id="app"></div>
 <div id="print" style="display:none"></div>
-<script src="vendor/html5-qrcode.min.js"></script>
+<script src="vendor/zxing-reader.js"></script>
 <script src="vendor/bwip-js-min.js"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)},app=$('#app');
-var cfg=JSON.parse(localStorage.getItem('op_cfg')||'null'),mem=JSON.parse(localStorage.getItem('op_mem')||'{}'),L={},S={},cam=null,lastRaw='',lastAt=0;
+var cfg=JSON.parse(localStorage.getItem('op_cfg')||'null'),mem=JSON.parse(localStorage.getItem('op_mem')||'{}'),L={},S={},lastRaw='',lastAt=0;
 if(location.hash.indexOf('#c=')===0){try{cfg=JSON.parse(atob(location.hash.slice(3)));localStorage.setItem('op_cfg',JSON.stringify(cfg));history.replaceState(null,'',location.pathname)}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function save(){localStorage.setItem('op_mem',JSON.stringify(mem))}
-function api(body){return fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:cfg.token},body))}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||'Error');return j})}
+var NOCONECTA='No se pudo conectar con la API. Revise: 1) que la dirección termine en /exec; 2) que en la implementación de Apps Script «Quién tiene acceso» sea «Cualquier persona»; 3) que haya autorizado el script al menos una vez; 4) abra la dirección con ?accion=ping al final en el navegador del celular: debe mostrar {"ok":true…}.';
+function normUrl(u){u=String(u||'').trim().replace(/\s+/g,'');var m=u.match(/^https:\/\/script\.google\.com\/macros\/s\/[^\/?#]+\/(exec|dev)/);return m?m[0]:u}
+function pedir(url,init){return fetch(url,init).then(function(r){return r.text()},function(){throw new Error(NOCONECTA)}).then(function(t){var j;try{j=JSON.parse(t)}catch(e){throw new Error('La API respondió una página de Google en vez de datos. Casi siempre es porque la implementación no está como «Cualquier persona» o falta autorizar el script.')}return j})}
+function api(body){return pedir(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:cfg.token},body))}).then(function(j){if(!j.ok)throw new Error(j.error||'Error');return j})}
+function ping(url){return pedir(url+(url.indexOf('?')<0?'?':'&')+'accion=ping',{method:'GET'}).then(function(j){if(!j.ok)throw new Error('La API no respondió bien');return j})}
 function opts(a,sel,ph){return(ph?'<option value="">'+esc(ph)+'</option>':'')+a.map(function(x){return'<option'+(String(x)===String(sel)?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
 function beep(){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
 function msg(t,k){var m=$('#msg');if(m){m.className='msg '+(k||'');m.textContent=t}}
-function stop(){if(cam){cam.stop().catch(function(){});cam=null}}
 function head(t,back){return'<header>'+(back?'<button class="back" id="bk">Atrás</button>':'')+'<h1>'+esc(t)+'</h1></header>'}
 // ---------- pantallas
-function setup(){stop();app.innerHTML=head('Conectar OP Móvil')+'<div class="card"><label>Dirección de la API (aplicación web de Apps Script)</label><input id="u" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(cfg&&cfg.url)+'"><label>Clave de acceso</label><input id="t" type="password" value="'+esc(cfg&&cfg.token)+'"><button class="p" id="go">Guardar</button></div><p class="eyebrow">Se pide una sola vez en este celular.</p>';
-$('#go').onclick=function(){cfg={url:$('#u').value.trim(),token:$('#t').value.trim()};localStorage.setItem('op_cfg',JSON.stringify(cfg));home()}}
+function setup(){stop();app.innerHTML=head('Conectar OP Móvil')+'<div class="card"><label>Dirección de la API (termina en /exec)</label><input id="u" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(cfg&&cfg.url)+'" autocapitalize="off" autocorrect="off"><label>Clave de acceso (TOKEN)</label><input id="t" type="password" value="'+esc(cfg&&cfg.token)+'"><button class="s" id="pb">Probar conexión</button><div id="pm" class="msg" style="display:none"></div><button class="p" id="go">Guardar y entrar</button></div><p class="eyebrow">Se pide una sola vez en este celular. OP Móvil v3</p>';
+function pm(t,k){var m=$('#pm');m.style.display='block';m.className='msg '+(k||'');m.textContent=t}
+$('#pb').onclick=function(){var u=normUrl($('#u').value);$('#u').value=u;if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(u)){pm('La dirección debe ser la de la implementación como aplicación web y terminar en /exec (no /dev ni la del editor).','bad');return}
+pm('Probando…');ping(u).then(function(j){pm('Conexión correcta. API versión '+j.version+' · hora de la API '+j.hora+' ('+j.zona+')','ok')}).catch(function(e){pm(e.message,'bad')})};
+$('#go').onclick=function(){cfg={url:normUrl($('#u').value),token:$('#t').value.trim()};localStorage.setItem('op_cfg',JSON.stringify(cfg));home()}}
 function home(){stop();if(!cfg||!cfg.url)return setup();
-app.innerHTML='<div class="eyebrow">L’ ORO DEL PACIFICO</div>'+head('¿Dónde va a trabajar?')+'<div class="tiles"><button class="tile" data-a="TÚNELES"><b>Túneles</b><span>Recibir master y armar el palet</span></button><button class="tile" data-a="PERCHADO"><b>Perchado</b><span>Guardar el palet en la cámara</span></button><button class="tile" data-a="EMBARQUES"><b>Embarques</b><span>Pre-embarque y despacho</span></button></div><button class="s" id="cf">Cambiar conexión</button>';
-document.querySelectorAll('.tile').forEach(function(b){b.onclick=function(){area(b.dataset.a)}});$('#cf').onclick=setup}
+app.innerHTML='<div class="eyebrow">L’ ORO DEL PACIFICO</div>'+head('¿Dónde va a trabajar?')+'<div class="tiles"><button class="tile" data-a="TÚNELES"><b>Túneles</b><span>Recibir master y armar el palet</span></button><button class="tile" data-a="PERCHADO"><b>Perchado</b><span>Guardar el palet en la cámara</span></button><button class="tile" data-a="EMBARQUES"><b>Embarques</b><span>Pre-embarque y despacho</span></button></div><div id="cs" class="eyebrow" style="margin-top:16px">Comprobando conexión…</div><button class="s" id="cf">Cambiar conexión</button>';
+document.querySelectorAll('.tile').forEach(function(b){b.onclick=function(){area(b.dataset.a)}});$('#cf').onclick=setup;ping(cfg.url).then(function(j){$('#cs').textContent='API conectada · versión '+j.version+' · '+j.hora}).catch(function(e){var c=$('#cs');if(c){c.style.color='var(--bad)';c.textContent=e.message}})}
 function area(a){S={area:a,scans:[],ids:[],tipo:'CONSOLIDADO'};app.innerHTML=head(a,true)+'<div class="card">Cargando…</div>';$('#bk').onclick=home;
 api({accion:'listas',area:a}).then(function(l){L=l;({TÚNELES:tun,PERCHADO:per,EMBARQUES:emb})[a]()}).catch(function(e){app.innerHTML=head(a,true)+'<div class="msg bad">'+esc(e.message)+'</div>';$('#bk').onclick=home})}
 function userSel(){return'<label>Usuario</label><select id="us">'+opts(L.usuarios,mem['u_'+S.area],'Elija su nombre')+'</select>'}
-function scanBox(ph){return'<label>'+esc(ph)+'</label><input class="scan" id="wd" inputmode="none" autocomplete="off" placeholder="Pistolee o use la cámara"><div class="row"><button class="s" id="cm">Usar cámara</button><button class="s" id="un">Deshacer último</button></div><div id="cam"></div>'}
+function scanBox(ph){return'<label>'+esc(ph)+'</label><input class="scan" id="wd" inputmode="none" autocomplete="off" placeholder="Pistolee o escanee con la cámara"><div class="row"><button class="s" id="cm">Cámara</button><label class="s">Foto<input type="file" id="ph" accept="image/*" capture="environment" hidden></label><button class="s" id="un">Deshacer</button></div><video id="vid" playsinline muted style="display:none"></video><canvas id="cv" hidden></canvas><div id="tools"></div><div class="tips" id="tips" style="display:none">Acerque la etiqueta a 15–25 cm, con buena luz y sin reflejos. Use la linterna si hace falta. Si no enfoca, use el botón Foto.</div>'}
+var Z=null,tmr=null,strm=null,torchOn=false;
+function zx(){if(Z)return Promise.resolve(Z);var m=window.ZXingWASM||{};Z=m.Reader||m;return Promise.resolve(Z.prepareZXingModule({overrides:{locateFile:function(p,pre){return/\.wasm$/.test(p)?'vendor/'+p:pre+p}}})).then(function(){return Z})}
+function decode(src){return zx().then(function(z){return z.readBarcodes(src,{formats:['Code128','EAN13','QRCode'],tryHarder:true,tryRotate:true,maxNumberOfSymbols:3})}).then(function(r){return r.map(function(x){return x.text})})}
+function pick(a){var ar=S.area,re=ar==='TÚNELES'?/^\(?01\)?\d{14}/:/^\(?00\)?\d{18}/;return a.filter(function(t){return re.test(t)})[0]||a[0]}
+function aviso(t,k){var m=$('#msg');if(m){m.style.display='block';msg(t,k)}}
+function stopCam(){if(tmr){clearInterval(tmr);tmr=null}if(strm){strm.getTracks().forEach(function(t){t.stop()});strm=null}torchOn=false;var v=$('#vid');if(v){v.style.display='none';v.srcObject=null}var tl=$('#tools');if(tl)tl.innerHTML='';var tp=$('#tips');if(tp)tp.style.display='none';var b=$('#cm');if(b)b.textContent='Cámara'}
+function stop(){stopCam()}
 function wire(onCode){var w=$('#wd');w.focus();w.onkeydown=function(e){if(e.key==='Enter'&&w.value){var v=w.value;w.value='';onCode(v)}};
-$('#cm').onclick=function(){if(cam){stop();$('#cm').textContent='Usar cámara';return}cam=new Html5Qrcode('cam');$('#cm').textContent='Cerrar cámara';
-cam.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:110},formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128]},function(t){var n=Date.now();if(t===lastRaw&&n-lastAt<1600)return;lastRaw=t;lastAt=n;onCode(t)},function(){}).catch(function(e){msg('No se pudo abrir la cámara: '+e,'bad');cam=null})}}
+function entrada(t){var n=Date.now();if(t===lastRaw&&n-lastAt<1600)return;lastRaw=t;lastAt=n;onCode(t)}
+$('#ph').onchange=function(){var inp=this,f=inp.files[0];if(!f)return;aviso('Leyendo la foto…');decode(f).then(function(t){inp.value='';if(!t.length)aviso('No se encontró un código en la foto. Acerque la cámara a la etiqueta (15–25 cm), con buena luz y sin reflejos, y repita.','bad');else onCode(pick(t))}).catch(function(e){inp.value='';aviso('No se pudo leer la foto: '+e,'bad')})};
+$('#cm').onclick=function(){if(strm){stopCam();return}var v=$('#vid');
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){aviso('Este navegador no permite la cámara en vivo. Use el botón Foto.','bad');return}
+navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(st){strm=st;v.srcObject=st;v.style.display='block';v.play();$('#cm').textContent='Cerrar cámara';$('#tips').style.display='block';
+var tr=st.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};try{if(cap.focusMode&&cap.focusMode.indexOf('continuous')>=0)tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+if(cap.torch){$('#tools').innerHTML='<button class="s" id="tz">Linterna</button>';$('#tz').onclick=function(){torchOn=!torchOn;tr.applyConstraints({advanced:[{torch:torchOn}]}).catch(function(){})}}
+var det=('BarcodeDetector'in window)?new BarcodeDetector({formats:['code_128']}):null,busy=false;
+tmr=setInterval(function(){if(busy||v.readyState<2||!v.videoWidth)return;busy=true;
+var viaZx=function(){var c=$('#cv'),w=Math.min(v.videoWidth,1600),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,w,h);return decode(x.getImageData(0,0,w,h))};
+(det?det.detect(v).then(function(r){return r.map(function(q){return q.rawValue})}).then(function(t){return t.length?t:viaZx()}):viaZx()).then(function(t){busy=false;if(t.length){beep();entrada(pick(t))}}).catch(function(){busy=false})},350)}).catch(function(e){aviso('No se pudo abrir la cámara ('+(e&&e.name||e)+'). Revise el permiso de cámara del navegador o use el botón Foto.','bad')})}}
 // ---------- Túneles
 function parse(raw){var c=String(raw).replace(/\]C1/g,'').replace(/[()]/g,'').replace(/\u001d/g,'').trim();
 if(!(c.substr(0,2)==='01'&&c.substr(16,2)==='15'&&c.substr(24,2)==='10'&&/^\d{14}$/.test(c.substr(2,14))&&/^\d{6}$/.test(c.substr(18,6))))return{e:'Lectura ilegible'};

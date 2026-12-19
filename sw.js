@@ -1,4 +1,4 @@
-const C='opmovil-v1',A=['./','index.html','manifest.webmanifest','icon.svg','vendor/html5-qrcode.min.js','vendor/bwip-js-min.js'];
+const C='opmovil-v3',A=['./','index.html','manifest.webmanifest','icon.svg','vendor/zxing-reader.js','vendor/zxing_reader.wasm','vendor/bwip-js-min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x))))));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
